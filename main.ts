@@ -49,9 +49,13 @@ async function main() {
 
     console.log(`成功获取 ${uniqueAccounts.length} 个有效Apple ID账号（去重后）`);
 
-    // 保存结果到项目根目录JSON文件
+    // 保存结果到项目根目录JSON文件（包含最近更新时间与账号列表）
     const jsonPath = path.join(__dirname, `index.json`);
-    await saveToFile(uniqueAccounts, jsonPath);
+    const payload = {
+      updated_at: new Date().toISOString(),
+      accounts: uniqueAccounts
+    };
+    await saveToFile(payload, jsonPath);
     console.log(`JSON结果已保存至: ${jsonPath}`);
 
     // 生成HTML文件
@@ -127,7 +131,8 @@ async function saveToFile(data: any, filePath: string): Promise<void> {
         console.error(`无法写入文件到 ${filePath}:`, err);
         reject(err);
       } else {
-        console.log(`成功保存 ${data.length} 个账号到根目录文件`);
+        const count = Array.isArray(data) ? data.length : (Array.isArray(data?.accounts) ? data.accounts.length : 0);
+        console.log(`成功保存 ${count} 个账号到根目录文件`);
         resolve();
       }
     });
@@ -143,8 +148,9 @@ async function generateHtmlFile(accounts: AppleID[], filePath: string): Promise<
     const templatePath = path.join(__dirname, 'template.html');
     let templateContent = fs.readFileSync(templatePath, 'utf8');
 
-    // 获取当前时间
+    // 获取当前时间（北京时间）
     const timestamp = new Date().toLocaleString('zh-CN', {
+      timeZone: 'Asia/Shanghai',
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
